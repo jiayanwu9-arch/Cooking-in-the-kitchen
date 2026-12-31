@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>廚房步驟排排看 - 長輩友善認知遊戲</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入繁體中文字體 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* CSS 變數：控制字體縮放與主題配色 */
+    :root {
+      --font-scale: 1;
+      --bg-page: #FFF8F0;
+      --bg-header: #2E5A3C;
+      --text-header: #FFF8F0;
+      --text-main: #3E2723;
+      --text-muted: #6D4C41;
+      --bg-card: #FFFFFF;
+      --border-soft: #E6C8A0;
+      --bg-slots: #F5E8D7;
+      --border-slots: #C89D6C;
+      --bg-pool-sec: #FFFFFF;
+      --border-pool-sec: #A5C6A8;
+      --accent-green: #2E5A3C;
+      --accent-orange: #E67E22;
+      --accent-orange-dark: #A04000;
+    }
+
+    /* 字體大小模式 */
+    body.font-normal { --font-scale: 1; }
+    body.font-large  { --font-scale: 1.15; }
+    body.font-xlarge { --font-scale: 1.3; }
+
+    /* 超高對比主題（深黑底配亮黃/白字） */
+    body.high-contrast {
+      --bg-page: #0D0D0D;
+      --bg-header: #000000;
+      --text-header: #FFD600;
+      --text-main: #FFFFFF;
+      --text-muted: #FFE066;
+      --bg-card: #1A1A1A;
+      --border-soft: #FFD600;
+      --bg-slots: #141414;
+      --border-slots: #FFD600;
+      --bg-pool-sec: #141414;
+      --border-pool-sec: #00E676;
+      --accent-green: #FFD600;
+      --accent-orange: #FFD600;
+      --accent-orange-dark: #B29500;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* 套用字體縮放的輔助類別 */
+    .t-title   { font-size: calc(30px * var(--font-scale)); }
+    .t-sub     { font-size: calc(20px * var(--font-scale)); }
+    .t-h2      { font-size: calc(24px * var(--font-scale)); }
+    .t-btn     { font-size: calc(21px * var(--font-scale)); }
+    .t-card    { font-size: calc(22px * var(--font-scale)); }
+    .t-badge   { font-size: calc(17px * var(--font-scale)); }
+    .t-body    { font-size: calc(19px * var(--font-scale)); }
+
+    /* 超高對比下的文字與背景強制覆寫 */
+    body.high-contrast header {
+      background-color: #000000 !important;
+      color: #FFD600 !important;
+      border-bottom: 4px solid #FFD600;
+    }
+    body.high-contrast .hc-panel {
+      background-color: #1A1A1A !important;
+      border-color: #FFD600 !important;
+      color: #FFFFFF !important;
+    }
+    body.high-contrast .hc-text-green,
+    body.high-contrast .hc-text-muted {
+      color: #FFD600 !important;
+    }
+    body.high-contrast .hc-slot-empty {
+      background-color: #0D0D0D !important;
+      border-color: #FFE066 !important;
+      color: #FFE066 !important;
+    }
+    body.high-contrast .hc-source-item {
+      background-color: #0D0D0D !important;
+      border-color: #FFD600 !important;
+      color: #FFFFFF !important;
+    }
+    body.high-contrast footer {
+      color: #FFD600 !important;
+    }
+
+    /* 立體觸控大按鈕效果 */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease;
+      box-shadow: 0 6px 0 rgba(62, 39, 35, 0.22);
+    }
+    body.high-contrast .btn-3d {
+      box-shadow: 0 5px 0 rgba(255, 214, 0, 0.35);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(62, 39, 35, 0.22);
+    }
+
+    /* 卡片點擊與進場動畫 */
+    .step-card {
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .step-card:hover { transform: translateY(-2px); }
+    .step-card:active { transform: scale(0.97); }
+
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 溫和提示外框閃爍（非刺耳紅色） */
+    @keyframes gentlePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230, 126, 34, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(230, 126, 34, 0); }
+    }
+    .warn-slot {
+      border-color: #E67E22 !important;
+      background-color: #FFF3E0 !important;
+      color: #3E2723 !important;
+      animation: gentlePulse 1.5s infinite;
+    }
+    body.high-contrast .warn-slot {
+      border-color: #FFAB00 !important;
+      background-color: #332200 !important;
+      color: #FFD600 !important;
+    }
+
+    /* 第一步提示發光效果 */
+    .hint-first-card {
+      border-color: #1565C0 !important;
+      box-shadow: 0 0 0 4px rgba(21, 101, 192, 0.35), 0 6px 0 rgba(21, 101, 192, 0.25) !important;
+    }
+    body.high-contrast .hint-first-card {
+      border-color: #00E676 !important;
+      box-shadow: 0 0 0 5px rgba(0, 230, 118, 0.45) !important;
+    }
+
+    /* 彩帶慶祝畫布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-normal">
+  <!-- 慶祝彩帶畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部導覽列：標題、調整參數、重新打亂、音效開關 -->
+  <header class="bg-[#2E5A3C] text-[#FFF8F0] shadow-lg sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-4xl sm:text-5xl" aria-hidden="true">🍳</span>
+        <div>
+          <h1 class="t-title font-black tracking-wide leading-tight">
+            廚房步驟排排看
+          </h1>
+          <p class="t-badge text-[#FFE8B3] font-bold hidden sm:block">
+            點一點・排順序・動動腦
+          </p>
+        </div>
+      </div>
+
+      <!-- 右上角控制按鈕 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button
+          id="btn-settings-toggle"
+          onclick="toggleSettingsPanel()"
+          class="btn-3d bg-[#1565C0] hover:bg-[#0D47A1] text-white font-black t-btn px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 border-[#0A3578] flex items-center gap-2"
+          aria-expanded="false"
+          aria-controls="settings-panel"
+        >
+          <span>⚙️</span>
+          <span>調整參數</span>
+        </button>
+        <button
+          onclick="shuffleCurrentLevel()"
+          class="btn-3d bg-[#FFF8F0] hover:bg-[#F5E6D3] text-[#2E5A3C] font-black t-btn px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 border-[#1E3D28]"
+        >
+          🔄 重新打亂
+        </button>
+        <button
+          id="btn-sound"
+          onclick="toggleSound()"
+          class="btn-3d bg-[#E67E22] hover:bg-[#D35400] text-white font-black t-btn px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 border-[#A04000] flex items-center gap-2"
+          aria-label="切換音效開關"
+        >
+          <span id="sound-icon" class="text-2xl">🔊</span>
+          <span id="sound-text">音效開</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主遊戲區 -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-5 sm:py-6 space-y-6">
+
+    <!-- 0. 可展開／收合的「⚙️ 調整參數（遊戲設定）」面板 -->
+    <section
+      id="settings-panel"
+      class="hidden hc-panel bg-[#FFFFFF] border-4 border-[#1565C0] rounded-3xl p-5 sm:p-6 shadow-xl animate-pop"
+      aria-label="遊戲參數設定面板"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b-4 border-[#E3F2FD]">
+        <h2 class="t-h2 font-black text-[#1565C0] hc-text-green flex items-center gap-2">
+          <span>⚙️</span> 調整參數（即時生效）
+        </h2>
+        <div class="flex items-center gap-2">
+          <button
+            onclick="resetSettings()"
+            class="btn-3d bg-[#FFF8F0] hover:bg-[#F5E6D3] text-[#3E2723] font-black t-badge px-4 py-2 rounded-2xl border-2 border-[#C89D6C]"
+          >
+            ↩ 恢復預設
+          </button>
+          <button
+            onclick="toggleSettingsPanel()"
+            class="btn-3d bg-[#2E5A3C] hover:bg-[#1E3D28] text-white font-black t-badge px-4 py-2 rounded-2xl border-2 border-[#152B1C]"
+          >
+            ✕ 收合
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- 參數 1：難度（步驟數） -->
+        <div class="bg-[#FFF8F0] hc-source-item border-2 border-[#E6C8A0] rounded-2xl p-4">
+          <div class="t-body font-black mb-3 flex items-center gap-2">
+            <span>🎯</span> 難度（步驟數）
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="opt-diff-3" onclick="setDifficulty(3)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              簡單（3 步）
+            </button>
+            <button id="opt-diff-4" onclick="setDifficulty(4)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              標準（4 步）
+            </button>
+          </div>
+        </div>
+
+        <!-- 參數 2：字體大小 -->
+        <div class="bg-[#FFF8F0] hc-source-item border-2 border-[#E6C8A0] rounded-2xl p-4">
+          <div class="t-body font-black mb-3 flex items-center gap-2">
+            <span>🔤</span> 字體大小
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="opt-font-normal" onclick="setFontSize('normal')" class="btn-3d py-2.5 px-2 rounded-xl font-black t-badge border-2">
+              標準
+            </button>
+            <button id="opt-font-large" onclick="setFontSize('large')" class="btn-3d py-2.5 px-2 rounded-xl font-black t-badge border-2">
+              大字
+            </button>
+            <button id="opt-font-xlarge" onclick="setFontSize('xlarge')" class="btn-3d py-2.5 px-2 rounded-xl font-black t-badge border-2">
+              特大字
+            </button>
+          </div>
+        </div>
+
+        <!-- 參數 3：視覺配色對比 -->
+        <div class="bg-[#FFF8F0] hc-source-item border-2 border-[#E6C8A0] rounded-2xl p-4">
+          <div class="t-body font-black mb-3 flex items-center gap-2">
+            <span>🎨</span> 視覺配色對比
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="opt-theme-warm" onclick="setTheme('warm')" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              溫暖廚房
+            </button>
+            <button id="opt-theme-hc" onclick="setTheme('hc')" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              超高對比
+            </button>
+          </div>
+        </div>
+
+        <!-- 參數 4：顯示第一步提示 -->
+        <div class="bg-[#FFF8F0] hc-source-item border-2 border-[#E6C8A0] rounded-2xl p-4">
+          <div class="t-body font-black mb-3 flex items-center gap-2">
+            <span>💡</span> 第一步提示輔助
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="opt-hint-off" onclick="setFirstHint(false)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              關閉
+            </button>
+            <button id="opt-hint-on" onclick="setFirstHint(true)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              開啟提示
+            </button>
+          </div>
+        </div>
+
+        <!-- 參數 5：輕快音效 -->
+        <div class="bg-[#FFF8F0] hc-source-item border-2 border-[#E6C8A0] rounded-2xl p-4">
+          <div class="t-body font-black mb-3 flex items-center gap-2">
+            <span>🔔</span> 輕快音效
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="opt-sound-on" onclick="setSound(true)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              🔊 開啟
+            </button>
+            <button id="opt-sound-off" onclick="setSound(false)" class="btn-3d py-2.5 px-3 rounded-xl font-black t-badge border-2">
+              🔇 關閉
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 關卡切換分頁 -->
+    <nav aria-label="料理關卡選擇" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+      <button id="tab-0" onclick="selectLevel(0)" class="btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2">
+        🍚 煮白飯
+      </button>
+      <button id="tab-1" onclick="selectLevel(1)" class="btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2">
+        🍵 泡熱茶
+      </button>
+      <button id="tab-2" onclick="selectLevel(2)" class="btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2">
+        🍳 煎荷包蛋
+      </button>
+    </nav>
+
+    <!-- 2. 操作指引橫幅 -->
+    <div class="hc-panel bg-[#FFFFFF] border-4 border-[#E6C8A0] rounded-3xl p-4 sm:p-5 text-center shadow-sm">
+      <p id="level-subtitle" class="t-sub font-black leading-relaxed">
+        請照著先後順序，點擊下面的卡片，放進「第 1 步」到「第 4 步」！
+      </p>
+      <p class="t-badge font-bold text-[#6D4C41] hc-text-muted mt-1">
+        （點一下上方已放好的卡片，就可以拿下來重選喔）
+      </p>
+    </div>
+
+    <!-- 3. 上方：排序槽（第 1 步 ～ 第 N 步） -->
+    <section class="hc-panel bg-[#F5E8D7] border-4 border-[#C89D6C] rounded-3xl p-4 sm:p-6 shadow-inner">
+      <h2 class="t-h2 font-black mb-4 flex items-center gap-2">
+        <span>📋</span> 我的排列順序
+      </h2>
+      <div id="slots-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 由 JavaScript 動態產生步驟槽 -->
+      </div>
+    </section>
+
+    <!-- 4. 下方：打亂的步驟卡片區 -->
+    <section class="hc-panel bg-[#FFFFFF] border-4 border-[#A5C6A8] rounded-3xl p-4 sm:p-6 shadow-md">
+      <h2 class="t-h2 font-black text-[#2E5A3C] hc-text-green mb-4 flex items-center gap-2">
+        <span>👇</span> 請點選這裡的卡片
+      </h2>
+      <div id="pool-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 min-h-[150px]">
+        <!-- 由 JavaScript 動態產生待選卡片 -->
+      </div>
+    </section>
+
+    <!-- 5. 檢查順序大按鈕與回饋區 -->
+    <div class="flex flex-col items-center gap-4 pt-1 pb-4">
+      <div id="inline-feedback" class="hidden w-full max-w-3xl bg-[#FFF3E0] border-4 border-[#E67E22] rounded-2xl p-4 text-center t-sub font-black text-[#8D4004] animate-pop">
+        溫和提示訊息
+      </div>
+
+      <button
+        id="btn-check"
+        onclick="checkOrder()"
+        class="btn-3d w-full sm:w-auto min-w-[280px] bg-[#2E7D32] hover:bg-[#1B5E20] disabled:bg-[#B0BEC5] disabled:border-[#78909C] disabled:text-[#ECEFF1] text-white font-black t-h2 px-10 py-4 sm:py-5 rounded-3xl border-4 border-[#1B5E20]"
+      >
+        ✅ 檢查順序
+      </button>
+    </div>
+
+    <!-- 6. 精簡版資料來源與設計依據卡片區塊 -->
+    <section aria-labelledby="sources-title" class="hc-panel bg-[#FFFFFF] border-4 border-[#D7B996] rounded-3xl p-5 sm:p-8 shadow-md mt-6">
+      <h2 id="sources-title" class="t-h2 font-black text-[#2E5A3C] hc-text-green mb-5 pb-3 border-b-4 border-[#F5E8D7] flex items-center gap-2">
+        <span>📚</span> 資料來源與設計依據
+      </h2>
+
+      <ul class="space-y-4">
+        <li class="hc-source-item bg-[#FFF8F0] border-2 border-[#E6C8A0] rounded-2xl p-4 sm:p-5 t-body font-bold leading-relaxed flex items-start gap-3">
+          <span class="bg-[#2E5A3C] text-white font-black t-badge w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>美國職能治療學會（AOTA）：工具性日常生活活動（IADLs）備餐與序列規劃原則</span>
+        </li>
+        <li class="hc-source-item bg-[#FFF8F0] border-2 border-[#E6C8A0] rounded-2xl p-4 sm:p-5 t-body font-bold leading-relaxed flex items-start gap-3">
+          <span class="bg-[#E67E22] text-white font-black t-badge w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>英國倫敦大學學院（UCL）：認知刺激療法（CST）正向生活化活動原則</span>
+        </li>
+        <li class="hc-source-item bg-[#FFF8F0] border-2 border-[#E6C8A0] rounded-2xl p-4 sm:p-5 t-body font-bold leading-relaxed flex items-start gap-3">
+          <span class="bg-[#1565C0] text-white font-black t-badge w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>社團法人台灣失智症協會（TADA）：高齡與失智者非藥物活動設計指引</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="text-center py-4 px-4 text-[#6D4C41] font-bold t-badge">
+    廚房步驟排排看・專為長輩設計的日常認知互動遊戲
+  </footer>
+
+  <!-- 過關慶祝彈跳視窗（Modal，含照顧者陪玩聊天提示） -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/65 z-50 flex items-center justify-center p-4">
+    <div class="hc-panel bg-[#FFFDF7] border-4 border-[#2E5A3C] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl text-center animate-pop">
+      <div class="text-6xl sm:text-7xl mb-3" aria-hidden="true">🎉</div>
+      <h3 id="modal-title" class="t-title font-black text-[#2E5A3C] hc-text-green mb-3">
+        太棒了！全部排對囉！
+      </h3>
+      <p id="modal-praise" class="t-sub font-bold mb-5 leading-relaxed">
+        阿公／阿嬤真內行！
+      </p>
+
+      <!-- 照顧者陪玩聊天提示卡片 -->
+      <div class="hc-source-item bg-[#FFF3E0] border-4 border-[#E67E22] rounded-2xl p-4 sm:p-5 text-left mb-6">
+        <div class="t-body font-black text-[#BF360C] hc-text-green mb-1">
+          💬 陪玩聊天小提示
+        </div>
+        <p id="modal-chat-tip" class="t-body font-bold leading-relaxed">
+          問問長輩以前煮飯或泡茶的小習慣吧！
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button
+          onclick="closeModalAndReplay()"
+          class="btn-3d bg-[#FFF8F0] hover:bg-[#F5E6D3] text-[#2E5A3C] font-black t-btn px-6 py-3.5 rounded-2xl border-4 border-[#2E5A3C]"
+        >
+          再玩一次
+        </button>
+        <button
+          id="btn-next-level"
+          onclick="goToNextLevel()"
+          class="btn-3d bg-[#E67E22] hover:bg-[#D35400] text-white font-black t-btn px-8 py-3.5 rounded-2xl border-4 border-[#A04000]"
+        >
+          下一道料理 ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. 三大日常料理關卡資料 ====================
+    const LEVELS = [
+      {
+        id: 'rice',
+        title: '煮白飯',
+        icon: '🍚',
+        praise: '香噴噴的白飯煮好囉！阿公／阿嬤手藝真好！',
+        chatTip: '「您以前在家是用大同電鍋煮飯，還是用灶腳的大鍋呢？喜歡吃軟一點還是 Q 一點的飯？」',
+        steps: [
+          { id: 1, emoji: '🌾', text: '用量杯裝米並洗淨' },
+          { id: 2, emoji: '💧', text: '加入適量的水' },
+          { id: 3, emoji: '🍚', text: '放進電鍋按下開關' },
+          { id: 4, emoji: '♨️', text: '跳起後悶一下並拌鬆' }
+        ]
+      },
+      {
+        id: 'tea',
+        title: '泡熱茶',
+        icon: '🍵',
+        praise: '茶香四溢！這壺熱茶泡得剛剛好！',
+        chatTip: '「您平常喜歡喝烏龍茶、高山茶還是茉莉花茶？以前有沒有一邊泡茶一邊聊天的回憶？」',
+        steps: [
+          { id: 1, emoji: '🫖', text: '準備茶壺茶杯與茶葉' },
+          { id: 2, emoji: '🔥', text: '將熱水燒開' },
+          { id: 3, emoji: '♨️', text: '倒熱水進茶壺悶一下' },
+          { id: 4, emoji: '🍵', text: '倒出茶湯慢慢享用' }
+        ]
+      },
+      {
+        id: 'egg',
+        title: '煎荷包蛋',
+        icon: '🍳',
+        praise: '完美上桌！金黃漂亮的荷包蛋煎好囉！',
+        chatTip: '「您吃荷包蛋喜歡『半熟會流蛋黃』的，還是『全熟焦焦香香』的？要不要淋一點醬油？」',
+        steps: [
+          { id: 1, emoji: '🥚', text: '拿出平底鍋與雞蛋' },
+          { id: 2, emoji: '🔥', text: '倒油開火熱鍋' },
+          { id: 3, emoji: '🧂', text: '打入雞蛋撒點鹽' },
+          { id: 4, emoji: '🍽️', text: '蛋白凝固後關火盛盤' }
+        ]
+      }
+    ];
+
+    // ==================== 2. 遊戲狀態與可調參數 ====================
+    const DEFAULT_SETTINGS = {
+      difficulty: 4,      // 3（簡單）或 4（標準）
+      fontSize: 'normal', // 'normal' | 'large' | 'xlarge'
+      theme: 'warm',      // 'warm' | 'hc'
+      showFirstHint: false,
+      soundEnabled: true
+    };
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let currentLevelIdx = 0;
+    let activeSteps = [];       // 目前關卡啟用的步驟（3 或 4 步，order 為 1..N）
+    let slots = [];             // 存放已放入 1..N 槽位的 step 物件
+    let pool = [];              // 存放下方尚未選取的 step 物件
+    let wrongSlotIndices = [];  // 溫和標示需要調整的槽位索引
+
+    // ==================== 3. Web Audio API 輕快音效 ====================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTapSound() {
+      if (!settings.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    function playSuccessSound() {
+      if (!settings.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const start = ctx.currentTime + i * 0.1;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function playGentleHintSound() {
+      if (!settings.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(392, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(349, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    function updateSoundUI() {
+      const icon = document.getElementById('sound-icon');
+      const text = document.getElementById('sound-text');
+      const btn = document.getElementById('btn-sound');
+      if (settings.soundEnabled) {
+        icon.textContent = '🔊';
+        text.textContent = '音效開';
+        btn.className = 'btn-3d bg-[#E67E22] hover:bg-[#D35400] text-white font-black t-btn px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 border-[#A04000] flex items-center gap-2';
+      } else {
+        icon.textContent = '🔇';
+        text.textContent = '音效關';
+        btn.className = 'btn-3d bg-[#78909C] hover:bg-[#607D8B] text-white font-black t-btn px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl border-2 border-[#455A64] flex items-center gap-2';
+      }
+    }
+
+    function toggleSound() {
+      settings.soundEnabled = !settings.soundEnabled;
+      updateSoundUI();
+      updateSettingsButtonsUI();
+      if (settings.soundEnabled) playTapSound();
+    }
+
+    // ==================== 4. 設定面板控制邏輯 ====================
+    function toggleSettingsPanel() {
+      playTapSound();
+      const panel = document.getElementById('settings-panel');
+      const toggleBtn = document.getElementById('btn-settings-toggle');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      toggleBtn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function setBtnActive(el, isActive) {
+      if (isActive) {
+        el.className = 'btn-3d py-2.5 px-2 rounded-xl font-black t-badge border-2 bg-[#1565C0] text-white border-[#0A3578]';
+      } else {
+        el.className = 'btn-3d py-2.5 px-2 rounded-xl font-black t-badge border-2 bg-white text-[#3E2723] border-[#D7B996] hover:bg-[#FFF3E0]';
+      }
+    }
+
+    function updateSettingsButtonsUI() {
+      setBtnActive(document.getElementById('opt-diff-3'), settings.difficulty === 3);
+      setBtnActive(document.getElementById('opt-diff-4'), settings.difficulty === 4);
+
+      setBtnActive(document.getElementById('opt-font-normal'), settings.fontSize === 'normal');
+      setBtnActive(document.getElementById('opt-font-large'), settings.fontSize === 'large');
+      setBtnActive(document.getElementById('opt-font-xlarge'), settings.fontSize === 'xlarge');
+
+      setBtnActive(document.getElementById('opt-theme-warm'), settings.theme === 'warm');
+      setBtnActive(document.getElementById('opt-theme-hc'), settings.theme === 'hc');
+
+      setBtnActive(document.getElementById('opt-hint-off'), !settings.showFirstHint);
+      setBtnActive(document.getElementById('opt-hint-on'), settings.showFirstHint);
+
+      setBtnActive(document.getElementById('opt-sound-on'), settings.soundEnabled);
+      setBtnActive(document.getElementById('opt-sound-off'), !settings.soundEnabled);
+    }
+
+    function applyBodyClasses() {
+      document.body.classList.remove('font-normal', 'font-large', 'font-xlarge', 'high-contrast');
+      document.body.classList.add(`font-${settings.fontSize}`);
+      if (settings.theme === 'hc') {
+        document.body.classList.add('high-contrast');
+      }
+    }
+
+    function setDifficulty(stepsCount) {
+      playTapSound();
+      if (settings.difficulty === stepsCount) return;
+      settings.difficulty = stepsCount;
+      updateSettingsButtonsUI();
+      selectLevel(currentLevelIdx, false);
+    }
+
+    function setFontSize(size) {
+      playTapSound();
+      settings.fontSize = size;
+      applyBodyClasses();
+      updateSettingsButtonsUI();
+    }
+
+    function setTheme(theme) {
+      playTapSound();
+      settings.theme = theme;
+      applyBodyClasses();
+      updateSettingsButtonsUI();
+      updateTabs();
+      renderBoard();
+    }
+
+    function setFirstHint(enabled) {
+      playTapSound();
+      settings.showFirstHint = enabled;
+      updateSettingsButtonsUI();
+      renderBoard();
+    }
+
+    function setSound(enabled) {
+      settings.soundEnabled = enabled;
+      updateSoundUI();
+      updateSettingsButtonsUI();
+      if (enabled) playTapSound();
+    }
+
+    function resetSettings() {
+      settings = { ...DEFAULT_SETTINGS };
+      applyBodyClasses();
+      updateSoundUI();
+      updateSettingsButtonsUI();
+      selectLevel(currentLevelIdx, false);
+      playTapSound();
+    }
+
+    // ==================== 5. 慶祝彩帶動畫 ====================
+    const canvas = document.getElementById('confetti-canvas');
+    const cctx = canvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const colors = ['#E67E22', '#2E7D32', '#F1C40F', '#E74C3C', '#3498DB', '#FF8A65'];
+      confettiParticles = [];
+      for (let i = 0; i < 95; i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          w: 10 + Math.random() * 10,
+          h: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 4.5,
+          angle: Math.random() * 360,
+          spin: (Math.random() - 0.5) * 10
+        });
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      cctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = 0;
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+        if (p.y < canvas.height + 30) {
+          alive++;
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate((p.angle * Math.PI) / 180);
+          cctx.fillStyle = p.color;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+      }
+      if (alive > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        cctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // ==================== 6. 遊戲核心邏輯 ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      // 確保打亂後不會剛好已經是正確順序
+      if (copy.length > 1 && copy.every((item, idx) => item.order === idx + 1)) {
+        [copy[0], copy[1]] = [copy[1], copy[0]];
+      }
+      return copy;
+    }
+
+    function buildActiveSteps(level) {
+      // 簡單模式（3 步）：挑出前 3 個最核心的連續步驟
+      const sliced = level.steps.slice(0, settings.difficulty);
+      return sliced.map((s, idx) => ({ ...s, order: idx + 1 }));
+    }
+
+    function updateTabs() {
+      LEVELS.forEach((_, idx) => {
+        const tab = document.getElementById(`tab-${idx}`);
+        if (idx === currentLevelIdx) {
+          tab.className = settings.theme === 'hc'
+            ? 'btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2 bg-[#FFD600] text-[#000000] border-[#FFFFFF]'
+            : 'btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2 bg-[#E67E22] text-white border-[#A04000]';
+        } else {
+          tab.className = settings.theme === 'hc'
+            ? 'btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2 bg-[#1A1A1A] text-[#FFD600] border-[#FFD600]'
+            : 'btn-3d py-3.5 px-4 rounded-2xl font-black t-h2 border-4 flex items-center justify-center gap-2 bg-[#FFFFFF] text-[#3E2723] border-[#D7B996] hover:bg-[#FFF3E0]';
+        }
+      });
+    }
+
+    function selectLevel(idx, playSound = true) {
+      if (playSound) playTapSound();
+      currentLevelIdx = idx;
+      activeSteps = buildActiveSteps(LEVELS[idx]);
+      slots = new Array(activeSteps.length).fill(null);
+      wrongSlotIndices = [];
+      pool = shuffleArray(activeSteps);
+      document.getElementById('level-subtitle').textContent =
+        `請照著先後順序，點擊下面的卡片，放進「第 1 步」到「第 ${activeSteps.length} 步」！`;
+      hideInlineFeedback();
+      updateTabs();
+      renderBoard();
+    }
+
+    function shuffleCurrentLevel() {
+      playTapSound();
+      slots = new Array(activeSteps.length).fill(null);
+      wrongSlotIndices = [];
+      pool = shuffleArray(activeSteps);
+      hideInlineFeedback();
+      renderBoard();
+    }
+
+    function pickCard(stepOrder) {
+      const emptyIdx = slots.findIndex(s => s === null);
+      if (emptyIdx === -1) return;
+
+      const cardIdx = pool.findIndex(item => item.order === stepOrder);
+      if (cardIdx === -1) return;
+
+      playTapSound();
+      const [picked] = pool.splice(cardIdx, 1);
+      slots[emptyIdx] = picked;
+      wrongSlotIndices = [];
+      hideInlineFeedback();
+      renderBoard();
+    }
+
+    function returnCard(slotIdx) {
+      if (slots[slotIdx] === null) return;
+      playTapSound();
+      pool.push(slots[slotIdx]);
+      slots[slotIdx] = null;
+      wrongSlotIndices = [];
+      hideInlineFeedback();
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const slotsContainer = document.getElementById('slots-container');
+      const poolContainer = document.getElementById('pool-container');
+
+      const gridColsClass = activeSteps.length === 3
+        ? 'grid grid-cols-1 sm:grid-cols-3 gap-4'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+
+      slotsContainer.className = gridColsClass;
+      poolContainer.className = `${gridColsClass} min-h-[150px]`;
+
+      const firstStepText = activeSteps[0]?.text || '';
+
+      // 渲染上方步驟槽
+      slotsContainer.innerHTML = '';
+      slots.forEach((step, idx) => {
+        const isWarn = wrongSlotIndices.includes(idx);
+        const slotEl = document.createElement('button');
+        slotEl.type = 'button';
+
+        if (step) {
+          slotEl.onclick = () => returnCard(idx);
+          slotEl.className = `step-card hc-panel relative bg-[#FFFFFF] border-4 rounded-3xl p-4 sm:p-5 min-h-[165px] flex flex-col items-center justify-center text-center shadow-md ${
+            isWarn ? 'warn-slot' : 'border-[#2E5A3C]'
+          }`;
+          slotEl.innerHTML = `
+            <span class="bg-[#2E5A3C] text-white font-black t-badge px-4 py-1 rounded-full mb-2">
+              第 ${idx + 1} 步
+            </span>
+            <div class="text-5xl sm:text-6xl mb-2" aria-hidden="true">${step.emoji}</div>
+            <div class="t-card font-black leading-snug">
+              ${step.text}
+            </div>
+            <span class="mt-2 t-badge font-bold text-[#6D4C41] hc-text-muted">
+              ${isWarn ? '再想想看順序喔' : '點我放回'}
+            </span>
+          `;
+        } else {
+          slotEl.disabled = true;
+          const showSlotHint = settings.showFirstHint && idx === 0;
+          slotEl.className = `hc-slot-empty border-4 border-dashed ${
+            showSlotHint ? 'border-[#1565C0] bg-[#E3F2FD]' : 'border-[#BFA07A] bg-[#FFFDF9]'
+          } rounded-3xl p-4 sm:p-5 min-h-[165px] flex flex-col items-center justify-center text-center`;
+          slotEl.innerHTML = `
+            <span class="${showSlotHint ? 'bg-[#1565C0] text-white' : 'bg-[#D7B996] text-[#3E2723]'} font-black t-badge px-4 py-1 rounded-full mb-2">
+              第 ${idx + 1} 步
+            </span>
+            <div class="t-body font-bold ${showSlotHint ? 'text-[#0D47A1]' : 'text-[#9E8268]'}">
+              ${showSlotHint ? `💡 先找「${firstStepText}」` : '等待放入'}
+            </div>
+          `;
+        }
+        slotsContainer.appendChild(slotEl);
+      });
+
+      // 渲染下方待選卡片
+      poolContainer.innerHTML = '';
+      if (pool.length === 0) {
+        const doneMsg = document.createElement('div');
+        doneMsg.className = 'col-span-full flex items-center justify-center py-8 t-h2 font-black text-[#2E5A3C] hc-text-green text-center';
+        doneMsg.textContent = `✨ ${activeSteps.length} 張卡片都放好囉！請點擊下方「檢查順序」大按鈕 ✨`;
+        poolContainer.appendChild(doneMsg);
+      } else {
+        pool.forEach(step => {
+          const isFirstHint = settings.showFirstHint && step.order === 1 && slots[0] === null;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.onclick = () => pickCard(step.order);
+          card.className = `step-card btn-3d hc-panel bg-[#FFF8F0] hover:bg-[#FFF0D9] border-4 border-[#E67E22] rounded-3xl p-4 sm:p-5 min-h-[165px] flex flex-col items-center justify-center text-center animate-pop relative ${
+            isFirstHint ? 'hint-first-card' : ''
+          }`;
+          card.innerHTML = `
+            ${isFirstHint ? '<span class="bg-[#1565C0] text-white font-black t-badge px-3 py-0.5 rounded-full mb-2">💡 第 1 步</span>' : ''}
+            <div class="text-5xl sm:text-6xl mb-2" aria-hidden="true">${step.emoji}</div>
+            <div class="t-card font-black leading-snug">
+              ${step.text}
+            </div>
+          `;
+          poolContainer.appendChild(card);
+        });
+      }
+
+      const isFull = slots.every(s => s !== null);
+      document.getElementById('btn-check').disabled = !isFull;
+    }
+
+    function checkOrder() {
+      if (slots.some(s => s === null)) return;
+
+      wrongSlotIndices = [];
+      slots.forEach((step, idx) => {
+        if (step.order !== idx + 1) {
+          wrongSlotIndices.push(idx);
+        }
+      });
+
+      if (wrongSlotIndices.length === 0) {
+        playSuccessSound();
+        launchConfetti();
+        showSuccessModal();
+      } else {
+        playGentleHintSound();
+        const stepNums = wrongSlotIndices.map(i => `第 ${i + 1} 步`).join('、');
+        showInlineFeedback(`差一點點喔！橘色框框的「${stepNums}」可能需要調整一下，點一下卡片就能拿下來重排喔！`);
+        renderBoard();
+      }
+    }
+
+    function showInlineFeedback(msg) {
+      const box = document.getElementById('inline-feedback');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideInlineFeedback() {
+      document.getElementById('inline-feedback').classList.add('hidden');
+    }
+
+    // ==================== 7. 過關視窗控制 ====================
+    function showSuccessModal() {
+      const level = LEVELS[currentLevelIdx];
+      document.getElementById('modal-praise').textContent = level.praise;
+      document.getElementById('modal-chat-tip').textContent = level.chatTip;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModalAndReplay() {
+      playTapSound();
+      document.getElementById('modal-overlay').classList.add('hidden');
+      shuffleCurrentLevel();
+    }
+
+    function goToNextLevel() {
+      playTapSound();
+      document.getElementById('modal-overlay').classList.add('hidden');
+      const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+      selectLevel(nextIdx);
+    }
+
+    // 初始化遊戲
+    window.addEventListener('DOMContentLoaded', () => {
+      applyBodyClasses();
+      updateSoundUI();
+      updateSettingsButtonsUI();
+      selectLevel(0, false);
+    });
+  </script>
+</body>
+</html>
